@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Transactions{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Transactions</h4>
+        <p class="text-muted mb-0 small">{{ total_count }} transaction{{ total_count|pluralize }} found</p>
+    </div>
+    <a href="{% url 'transactions:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Transaction</a>
+</div>
+
+<div class="filter-bar">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Search</label>
+            {{ form.q }}
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Type</label>
+            {{ form.type }}
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Category</label>
+            {{ form.category }}
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Month</label>
+            {{ form.month }}
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small fw-semibold mb-1">Year</label>
+            {{ form.year }}
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Sort By</label>
+            {{ form.sort }}
+        </div>
+        <div class="col-12 mt-2">
+            <button type="submit" class="btn btn-primary btn-sm px-3"><i class="bi bi-funnel-fill me-1"></i>Apply Filters</button>
+            <a href="{% url 'transactions:list' %}" class="btn btn-outline-secondary btn-sm px-3">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
+    {% if page_obj.object_list %}
+    <div class="table-responsive">
+        <table class="table table-modern mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th><th>Category</th><th>Description</th><th>Type</th>
+                    <th class="text-end">Amount</th><th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in page_obj.object_list %}
+                <tr>
+                    <td>{{ t.date|date:"d M Y" }}</td>
+                    <td><span class="category-icon me-1"><i class="bi {{ t.category.icon|default:'bi-tag' }}"></i></span> {{ t.category.name|default:"Uncategorized" }}</td>
+                    <td>{{ t.description|default:"—"|truncatechars:45 }}</td>
+                    <td>{% if t.type == 'income' %}<span class="badge badge-income px-2 py-1">Income</span>{% else %}<span class="badge badge-expense px-2 py-1">Expense</span>{% endif %}</td>
+                    <td class="text-end fw-semibold {% if t.type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                        {% if t.type == 'income' %}+{% else %}-{% endif %}{{ t.amount|floatformat:2 }}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'transactions:detail' t.pk %}" class="btn btn-sm btn-light" title="View"><i class="bi bi-eye"></i></a>
+                        <a href="{% url 'transactions:update' t.pk %}" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'transactions:delete' t.pk %}" class="btn btn-sm btn-light text-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'partials/pagination.html' %}
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <p class="mb-2">No transactions match your filters.</p>
+        <a href="{% url 'transactions:create' %}" class="btn btn-primary btn-sm">Add Transaction</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

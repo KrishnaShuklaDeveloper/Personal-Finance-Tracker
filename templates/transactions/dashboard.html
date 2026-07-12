@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Welcome back, {{ user.first_name|default:user.username }} 👋</h4>
+        <p class="text-muted mb-0 small">Here's what's happening with your money this month ({{ current_month_name }}).</p>
+    </div>
+    <a href="{% url 'transactions:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Transaction</a>
+</div>
+
+{% if any_exceeded %}
+<div class="alert alert-danger d-flex align-items-center"><i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+    You have exceeded one or more budgets this month. Check the budget status below.</div>
+{% endif %}
+{% if large_expense %}
+<div class="alert alert-warning d-flex align-items-center"><i class="bi bi-exclamation-circle-fill me-2 fs-5"></i>
+    A large expense was recorded this month. Review your transactions to stay on track.</div>
+{% endif %}
+{% if monthly_reminder %}
+<div class="alert alert-info d-flex align-items-center"><i class="bi bi-bell-fill me-2 fs-5"></i>
+    {{ monthly_reminder }}</div>
+{% endif %}
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-1">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card income">
+            <div class="stat-icon"><i class="bi bi-arrow-down-circle-fill"></i></div>
+            <div class="stat-label">Total Income</div>
+            <div class="stat-value">{{ user.profile.currency }} {{ total_income|floatformat:2|intcomma }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card expense">
+            <div class="stat-icon"><i class="bi bi-arrow-up-circle-fill"></i></div>
+            <div class="stat-label">Total Expenses</div>
+            <div class="stat-value">{{ user.profile.currency }} {{ total_expense|floatformat:2|intcomma }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card savings">
+            <div class="stat-icon"><i class="bi bi-piggy-bank-fill"></i></div>
+            <div class="stat-label">Total Savings</div>
+            <div class="stat-value">{{ user.profile.currency }} {{ total_savings|floatformat:2|intcomma }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card month">
+            <div class="stat-icon"><i class="bi bi-calendar-check-fill"></i></div>
+            <div class="stat-label">This Month Net</div>
+            <div class="stat-value">{{ user.profile.currency }} {{ current_month_net|floatformat:2|intcomma }}</div>
+            <div class="small text-muted mt-1">Income {{ current_month_income|floatformat:0 }} &middot; Expense {{ current_month_expense|floatformat:0 }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-lg-7">
+        <div class="panel chart-card">
+            <div class="panel-title"><i class="bi bi-graph-up"></i> Last 6 Months: Income vs Expense</div>
+            <canvas id="trendChart"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel chart-card">
+            <div class="panel-title"><i class="bi bi-pie-chart-fill"></i> This Month by Category</div>
+            {% if pie_values == '[]' %}
+            <div class="empty-state py-4"><i class="bi bi-pie-chart"></i><p class="mb-0">No expenses recorded this month yet.</p></div>
+            {% else %}
+            <canvas id="categoryPieChart"></canvas>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="panel chart-card">
+            <div class="panel-title"><i class="bi bi-bar-chart-fill"></i> Monthly Income &amp; Expense</div>
+            <canvas id="barChart"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="panel-title"><i class="bi bi-wallet2"></i> Budget Status ({{ current_month_name }})</div>
+            {% if budget_status %}
+                {% for b in budget_status %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold">{{ b.category }}</span>
+                        <span class="{% if b.exceeded %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                            {{ user.profile.currency }} {{ b.spent|floatformat:0 }} / {{ b.limit|floatformat:0 }}
+                        </span>
+                    </div>
+                    <div class="budget-progress">
+                        <div class="bar {% if b.exceeded %}exceeded{% endif %}" style="width:{{ b.percent }}%;"></div>
+                    </div>
+                    {% if b.exceeded %}
+                    <div class="text-danger small mt-1 fw-semibold"><i class="bi bi-exclamation-triangle-fill"></i> Budget Exceeded</div>
+                    {% else %}
+                    <div class="text-muted small mt-1">{{ b.raw_percent|floatformat:0 }}% used &middot; {{ user.profile.currency }} {{ b.remaining|floatformat:0 }} remaining</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-wallet2"></i>
+                    <p class="mb-2">No budgets set for this month.</p>
+                    <a href="{% url 'budgets:create' %}" class="btn btn-sm btn-primary">Create a Budget</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="panel-title mb-0"><i class="bi bi-clock-history"></i> Recent Transactions</div>
+        <a href="{% url 'transactions:list' %}" class="small fw-semibold">View all &rarr;</a>
+    </div>
+    {% if recent_transactions %}
+    <div class="table-responsive">
+        <table class="table table-modern mb-0">
+            <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Type</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+                {% for t in recent_transactions %}
+                <tr>
+                    <td>{{ t.date|date:"d M Y" }}</td>
+                    <td>{{ t.category.name|default:"Uncategorized" }}</td>
+                    <td>{{ t.description|default:"—"|truncatechars:40 }}</td>
+                    <td>{% if t.type == 'income' %}<span class="badge badge-income px-2 py-1">Income</span>{% else %}<span class="badge badge-expense px-2 py-1">Expense</span>{% endif %}</td>
+                    <td class="text-end fw-semibold">{{ user.profile.currency }} {{ t.amount|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <p class="mb-2">No transactions yet. Start by adding your first one!</p>
+        <a href="{% url 'transactions:create' %}" class="btn btn-primary btn-sm">Add Transaction</a>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const monthsLabels = {{ months_labels|safe }};
+const incomeSeries = {{ income_series|safe }};
+const expenseSeries = {{ expense_series|safe }};
+const pieLabels = {{ pie_labels|safe }};
+const pieValues = {{ pie_values|safe }};
+
+new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+        labels: monthsLabels,
+        datasets: [
+            {label: 'Income', data: incomeSeries, borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,.1)', tension: .35, fill: true},
+            {label: 'Expense', data: expenseSeries, borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,.1)', tension: .35, fill: true}
+        ]
+    },
+    options: {responsive: true, plugins: {legend: {position: 'bottom'}}}
+});
+
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: monthsLabels,
+        datasets: [
+            {label: 'Income', data: incomeSeries, backgroundColor: '#4f46e5', borderRadius: 6},
+            {label: 'Expense', data: expenseSeries, backgroundColor: '#f59e0b', borderRadius: 6}
+        ]
+    },
+    options: {responsive: true, plugins: {legend: {position: 'bottom'}}}
+});
+
+{% if pie_values != '[]' %}
+new Chart(document.getElementById('categoryPieChart'), {
+    type: 'doughnut',
+    data: {
+        labels: pieLabels,
+        datasets: [{
+            data: pieValues,
+            backgroundColor: ['#4f46e5','#f59e0b','#16a34a','#dc2626','#0ea5e9','#a855f7','#ec4899','#14b8a6','#f97316','#84cc16']
+        }]
+    },
+    options: {responsive: true, plugins: {legend: {position: 'bottom'}}}
+});
+{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} | Personal Finance Tracker</title>
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% if not user.is_authenticated %}guest-page{% endif %}">
+
+{% if user.is_authenticated %}
+<div class="app-wrapper">
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-piggy-bank-fill"></i>
+            <span>FinTrack</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="{% url 'transactions:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
+            <li><a href="{% url 'transactions:list' %}" class="{% if request.resolver_match.url_name == 'list' %}active{% endif %}">
+                <i class="bi bi-arrow-left-right"></i> Transactions</a></li>
+            <li><a href="{% url 'transactions:category_list' %}" class="{% if 'category' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-tags-fill"></i> Categories</a></li>
+            <li><a href="{% url 'budgets:list' %}" class="{% if request.resolver_match.app_name == 'budgets' %}active{% endif %}">
+                <i class="bi bi-wallet2"></i> Budgets</a></li>
+            <li><a href="{% url 'reports:home' %}" class="{% if request.resolver_match.app_name == 'reports' %}active{% endif %}">
+                <i class="bi bi-file-earmark-bar-graph-fill"></i> Reports</a></li>
+            <li><a href="{% url 'accounts:profile' %}" class="{% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                <i class="bi bi-person-circle"></i> Profile</a></li>
+            {% if user.is_staff %}
+            <li><a href="{% url 'admin:index' %}" target="_blank"><i class="bi bi-gear-fill"></i> Admin Panel</a></li>
+            {% endif %}
+        </ul>
+        <div class="sidebar-footer">
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-logout"><i class="bi bi-box-arrow-right"></i> Logout</button>
+            </form>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <!-- Topbar -->
+        <header class="topbar">
+            <button class="btn-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+            <form class="topbar-search" method="get" action="{% url 'transactions:search' %}">
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" placeholder="Search transactions..." value="{{ request.GET.q }}">
+            </form>
+            <div class="topbar-user">
+                <a href="{% url 'transactions:create' %}" class="btn btn-primary btn-sm rounded-pill px-3 me-2">
+                    <i class="bi bi-plus-lg"></i> Add Transaction</a>
+                <div class="dropdown">
+                    <a class="user-chip" data-bs-toggle="dropdown" href="#" role="button">
+                        <span class="avatar-circle">{{ user.username|slice:":1"|upper }}</span>
+                        <span class="d-none d-md-inline">{{ user.first_name|default:user.username }}</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>Profile</a></li>
+                        <li><a class="dropdown-item" href="{% url 'accounts:change_password' %}"><i class="bi bi-key me-2"></i>Change Password</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="{% url 'accounts:logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="page-content">
+            {% include 'partials/messages.html' %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% else %}
+    {% include 'partials/messages.html' %}
+    {% block guest_content %}{% endblock %}
+{% endif %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

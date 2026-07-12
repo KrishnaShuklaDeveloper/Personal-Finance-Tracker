@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-3">Reports</h4>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="panel h-100">
+            <div class="panel-title"><i class="bi bi-calendar-month-fill"></i> Monthly Report</div>
+            <p class="text-muted small">View income, expenses and category breakdown for a specific month.</p>
+            <a href="{% url 'reports:monthly' %}" class="btn btn-primary btn-sm">View Report</a>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel h-100">
+            <div class="panel-title"><i class="bi bi-calendar-range-fill"></i> Annual Report</div>
+            <p class="text-muted small">See a full year's financial summary with month-by-month breakdown.</p>
+            <a href="{% url 'reports:annual' %}" class="btn btn-primary btn-sm">View Report</a>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel h-100">
+            <div class="panel-title"><i class="bi bi-tags-fill"></i> Category Report</div>
+            <p class="text-muted small">Compare spending and income across all categories.</p>
+            <a href="{% url 'reports:category' %}" class="btn btn-primary btn-sm">View Report</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Create Account{% endblock %}
+{% block guest_content %}
+<div class="auth-card">
+    <div class="auth-side">
+        <i class="bi bi-piggy-bank-fill brand-icon"></i>
+        <h3 class="fw-bold">Join Personal Finance Tracker</h3>
+        <p class="text-white-50">Create a free account and start tracking your money in minutes.</p>
+        <ul class="list-unstyled mt-3 text-white-50 small">
+            <li class="mb-2"><i class="bi bi-check-circle-fill me-2 text-info"></i>Your data stays private to you</li>
+            <li class="mb-2"><i class="bi bi-check-circle-fill me-2 text-info"></i>Default categories set up for you</li>
+            <li class="mb-2"><i class="bi bi-check-circle-fill me-2 text-info"></i>No credit card required</li>
+        </ul>
+    </div>
+    <div class="auth-form-wrap">
+        <h2>Create your account</h2>
+        <p class="subtitle">It only takes a minute.</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <label class="form-label fw-semibold">First name</label>
+                    {{ form.first_name }}
+                    {% for error in form.first_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-6 mb-3">
+                    <label class="form-label fw-semibold">Last name</label>
+                    {{ form.last_name }}
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Username</label>
+                {{ form.username }}
+                {% for error in form.username.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Email</label>
+                {{ form.email }}
+                {% for error in form.email.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Password</label>
+                {{ form.password1 }}
+                {% for error in form.password1.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Confirm password</label>
+                {{ form.password2 }}
+                {% for error in form.password2.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Create Account</button>
+        </form>
+        <p class="text-center mt-4 mb-0 small">Already have an account? <a href="{% url 'accounts:login' %}" class="fw-semibold">Sign in</a></p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Annual Report{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="fw-bold mb-0">Annual Report — {{ label }}</h4>
+    <div>
+        <a href="{% url 'reports:export_csv' %}?type=annual&year={{ year }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+        <a href="{% url 'reports:export_excel' %}?type=annual&year={{ year }}" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+        <a href="{% url 'reports:export_pdf' %}?type=annual&year={{ year }}" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Year</label>
+            <select name="year" class="form-select">
+                {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm px-3">View</button></div>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="stat-card income"><div class="stat-label">Total Income</div><div class="stat-value">{{ income|floatformat:2 }}</div></div></div>
+    <div class="col-md-4"><div class="stat-card expense"><div class="stat-label">Total Expense</div><div class="stat-value">{{ expense|floatformat:2 }}</div></div></div>
+    <div class="col-md-4"><div class="stat-card savings"><div class="stat-label">Net Savings</div><div class="stat-value">{{ net|floatformat:2 }}</div></div></div>
+</div>
+
+<div class="panel">
+    <div class="panel-title"><i class="bi bi-bar-chart-fill"></i> Month-by-Month Breakdown</div>
+    <div class="table-responsive">
+        <table class="table table-modern mb-0">
+            <thead><tr><th>Month</th><th class="text-end">Income</th><th class="text-end">Expense</th><th class="text-end">Net</th></tr></thead>
+            <tbody>
+                {% for m in monthly_breakdown %}
+                <tr>
+                    <td>{{ m.month }}</td>
+                    <td class="text-end text-success">{{ m.income|floatformat:2 }}</td>
+                    <td class="text-end text-danger">{{ m.expense|floatformat:2 }}</td>
+                    <td class="text-end fw-semibold">{{ m.net|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

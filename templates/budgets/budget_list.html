@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Budgets{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="fw-bold mb-0">Budgets — {{ month_name }} {{ year }}</h4>
+    <a href="{% url 'budgets:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Create Budget</a>
+</div>
+
+<div class="filter-bar">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Month</label>
+            <select name="month" class="form-select">
+                {% for num, name in months %}
+                <option value="{{ num }}" {% if num == month %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Year</label>
+            <select name="year" class="form-select">
+                {% for y in years %}
+                <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary btn-sm px-3">View</button>
+        </div>
+    </form>
+</div>
+
+{% if rows %}
+<div class="row g-3">
+    {% for row in rows %}
+    <div class="col-lg-6">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <span class="category-icon me-2"><i class="bi {{ row.budget.category.icon }}"></i></span>
+                    <span class="fw-bold">{{ row.budget.category.name }}</span>
+                </div>
+                <div>
+                    <a href="{% url 'budgets:update' row.budget.pk %}" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
+                    <a href="{% url 'budgets:delete' row.budget.pk %}" class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></a>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Spent: <strong class="{% if row.exceeded %}text-danger{% endif %}">{{ row.spent|floatformat:2 }}</strong></span>
+                <span class="text-muted">Limit: <strong>{{ row.budget.monthly_limit|floatformat:2 }}</strong></span>
+            </div>
+            <div class="budget-progress mb-2">
+                <div class="bar {% if row.exceeded %}exceeded{% endif %}" style="width:{{ row.percent }}%;"></div>
+            </div>
+            {% if row.exceeded %}
+            <div class="text-danger small fw-bold"><i class="bi bi-exclamation-triangle-fill"></i> Budget Exceeded</div>
+            {% else %}
+            <div class="text-muted small">{{ row.raw_percent|floatformat:0 }}% used &middot; {{ row.remaining|floatformat:2 }} remaining</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="panel">
+    <div class="empty-state">
+        <i class="bi bi-wallet2"></i>
+        <p class="mb-2">No budgets set for {{ month_name }} {{ year }}.</p>
+        <a href="{% url 'budgets:create' %}" class="btn btn-primary btn-sm">Create a Budget</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
